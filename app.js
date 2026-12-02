@@ -9,6 +9,8 @@
     running: false, model: null, extra: null, extraNames: [], busy: false, frame: 0,
     user: 'visual',          // visual: 음성+진동 / deafBlind: 주파수+진동
     guide: 'walk',           // walk: 보행용 / explore: 구분별
+    simple: true,            // 간단 모드: 소리 2종(위험/알림) · 진동 2종 · 1단계 알림은 신호·횡단보도·점자블록만
+    out: 'both',             // both: 소리+진동 / danger: 소리는 위험할 때만 / vib: 진동만
     audio: null, lastSpeech: 0, lastSpoken: '', wakeLock: null,
     profile: null, freqs: { freq1: 880, freq2: 620, freq3: 520 },
     theme: 'default', size: 1,
@@ -73,14 +75,33 @@
     return used;
   }
 
+  /* ---------- 간단 모드 · 출력 방식 (인터뷰 반영) ---------- */
+  var SIMPLE_VIB = { danger: { ms: [100, 80, 100, 80, 100], amp: 1.0, ko: '짧게 반복 (위험)' },
+                     notice: { ms: [400], amp: 0.6, ko: '길게 1번 (알림)' } };
+  var OUT_KO = { both: '소리+진동', danger: '위험만 소리', vib: '진동만' };
+  var SIMPLE_NOTICE = ['signal', 'crosswalk'];          // 간단 모드에서 '가까이' 단계도 알리는 것: 신호·횡단보도·점자블록
+  function filterForSimple(tracks) {
+    return tracks.filter(function (t) { return t.stage === 2 || SIMPLE_NOTICE.indexOf(t.cat) >= 0; });
+  }
+  function adapt(ev) {
+    if (state.simple) {
+      ev.pattern = ev.stage === 2 ? SIMPLE_VIB.danger : SIMPLE_VIB.notice;
+      ev.freqGroup = ev.stage === 2 ? 1 : 3;
+    }
+    if (state.out === 'vib') { ev.vib = true; ev.sound = false; }
+    else if (state.out === 'danger') { ev.sound = ev.stage === 2; ev.vib = ev.vib || !ev.sound; }
+    return ev;
+  }
+
   /* ---------- 알림 출력 ---------- */
   function output(events) {
+    events.forEach(adapt);
     events.forEach(function (ev, i) {
       var outs = [];
       if (ev.vib) outs = outs.concat(vibrate(ev));
       if (ev.sound) {
         var f = GV.frequencyFor(ev.freqGroup, state.profile);
-        var dur = ev.stage === 2 ? 0.09 : 0.16, reps = ev.cat === 'person' ? 2 : 1;
+        var dur = ev.stage === 2 ? 0.09 : 0.16, reps = ev.cat === 'person' && !state.simple ? 2 : 1;
         setTimeout(function () {
           for (var r = 0; r < reps; r++) setTimeout(function () { tone(f, dur, ev.pan); }, r * 160);
           if (state.user === 'visual') speak(ev.label, ev.stage === 2 && i === 0);
@@ -162,7 +183,7 @@
           dets.push(d);
         });
         state.tracks = state.tracker.update(dets, t);
-        var s = GV.schedule(state.tracks, t, state.guide);
+        var s = GV.schedule(state.simple ? filterForSimple(state.tracks) : state.tracks, t, state.guide);
         state.top = s.top; renderAlerts(); output(s.events);
       } catch (e) { $('banner').textContent = '인식 오류: ' + e.message; }
       state.busy = false;
@@ -243,7 +264,7 @@
       drawEdgeFlash(c, ox, oy, dw, dh);
     }
     c.fillStyle = T.text; c.font = '800 ' + Math.round(26 * f) + 'px sans-serif'; c.textBaseline = 'top';
-    c.fillText((state.guide === 'walk' ? '보행용' : '구분별') + ' · ' + (state.user === 'visual' ? '음성+진동' : '주파수+진동'), 16, 8);
+    c.fillText((state.simple ? '간단 · ' : '') + (state.guide === 'walk' ? '보행용' : '구분별') + ' · ' + OUT_KO[state.out], 16, 8);
     c.font = '800 ' + Math.round(23 * f) + 'px sans-serif'; c.fillStyle = T.accent;
     c.fillText(state.top.length ? state.top.map(function (t) { return GV.symbolFor(t) + GV.labelFor(t); }).join('  |  ') : '알림 대기 중', 16, 8 + Math.round(34 * f));
   }
@@ -306,7 +327,20 @@
 
   /* ---------- 모드 ---------- */
   function updateChip() {
-    $('modeChip').textContent = (state.guide === 'walk' ? '보행용' : '구분별') + ' · ' + (state.user === 'visual' ? '음성' : '주파수');
+    $('modeChip').textContent = (state.simple ? '간단 · ' : '') + (state.guide === 'walk' ? '보행용' : '구분별') + ' · ' + (state.user === 'visual' ? '음성' : '주파수') + ' · ' + OUT_KO[state.out];
+  }
+  function saveOutput() { try { localStorage.setItem('gv_output', JSON.stringify({ out: state.out, simple: state.simple })); } catch (e) {} }
+  function setOut(o) {
+    state.out = o;
+    ['both', 'danger', 'vib'].forEach(function (k) { var b = $('out_' + k); if (b) { b.classList.toggle('on', k === o); b.setAttribute('aria-pressed', k === o); } });
+    if (o === 'vib' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    saveOutput(); updateChip();
+  }
+  function setSimple(v) {
+    state.simple = v; $('simpleOn').classList.toggle('on', v); $('simpleOff').classList.toggle('on', !v);
+    $('simpleOn').setAttribute('aria-pressed', v); $('simpleOff').setAttribute('aria-pressed', !v);
+    state.tracks.forEach(function (t) { t.notified = false; });
+    saveOutput(); updateChip(); buildMiniLegend();
   }
   function setUser(m) {
     state.user = m; $('modeVisual').classList.toggle('on', m === 'visual'); $('modeDeafBlind').classList.toggle('on', m === 'deafBlind');
@@ -330,9 +364,18 @@
     }).join('') + '<div class="small">점선 멀리 · 실선 가까이 · 굵은선 위험</div>';
   }
   function buildMiniLegend() {
+    if (state.simple) {
+      $('legendMini').innerHTML = '<div><b>간단 모드</b></div><div><i style="border-color:#FF5A4E"></i><b>위험</b>&nbsp;<span class="small">높은음 · ' + SIMPLE_VIB.danger.ko + '</span></div>' +
+        '<div><i style="border-color:#FFD23F"></i><b>알림</b>&nbsp;<span class="small">낮은음 · ' + SIMPLE_VIB.notice.ko + '</span></div>' +
+        '<div class="small">알림은 신호·횡단보도·점자블록만. 나머지는 위험할 때만. 화면 색은 그대로 7가지.</div>';
+      fillColorList(); return;
+    }
     var html = GV.CAT_ORDER.map(function (k) { var c = GV.CATS[k];
       return '<div><i style="border-color:' + c.color + '"></i><b>' + c.ko + '</b>&nbsp;<span class="small">' + GV.vibration(k).ko + '</span></div>'; }).join('');
     $('legendMini').innerHTML = html + '<div class="small">점선 멀리 · 실선 가까이 · 굵은선+⚠ 위험</div>';
+    fillColorList();
+  }
+  function fillColorList() {
     $('colorList').innerHTML = GV.CAT_ORDER.map(function (k) { var c = GV.CATS[k];
       return '<div><i style="border-color:' + c.color + '"></i>' + c.ko + '<div class="small">' + GV.vibration(k).ko + '</div></div>'; }).join('');
   }
@@ -389,15 +432,34 @@
   }
 
   /* ---------- 이벤트 ---------- */
-  $('startBtn').onclick = startCamera;
-  $('demoBtn').onclick = async function () {
+  /* 처음 시작할 때 한 번: 출력 방식 고르기 (남은 청력을 쓰는 사람을 위해) */
+  function chooseThen(fn) {
+    var saved = null; try { saved = JSON.parse(localStorage.getItem('gv_output') || 'null'); } catch (e) {}
+    if (saved) { fn(); return; }
+    var box = $('outChooser'); box.hidden = false; box.querySelector('button').focus();
+    Array.prototype.forEach.call(box.querySelectorAll('[data-out]'), function (b) {
+      b.onclick = function () { setOut(b.dataset.out); box.hidden = true; fn(); };
+    });
+  }
+  $('startBtn').onclick = function () { ensureAudio(); chooseThen(startCamera); };
+  $('demoBtn').onclick = function () { ensureAudio(); chooseThen(startDemo); };
+  async function startDemo() {
     ensureAudio();
     var det = GVDEMO.start(video);
     try { await video.play(); } catch (e) {}
     state.extraNames = ['tactile_paving', 'crosswalk', 'ped_signal_red', 'ped_signal_green', 'pole', 'building']; buildLegend();
     begin('데모 장면', det);
   };
-  $('videoBtn').onclick = function () { ensureAudio(); $('videoFile').click(); };
+  $('videoBtn').onclick = function () { ensureAudio(); chooseThen(function () { $('videoFile').click(); }); };
+  ['both', 'danger', 'vib'].forEach(function (k) { $('out_' + k).onclick = function () { setOut(k); }; });
+  $('simpleOn').onclick = function () { setSimple(true); }; $('simpleOff').onclick = function () { setSimple(false); };
+  (function loadOutput() {
+    var o = null; try { o = JSON.parse(localStorage.getItem('gv_output') || 'null'); } catch (e) {}
+    if (o) { state.out = o.out || 'both'; state.simple = o.simple !== false; }
+    ['both', 'danger', 'vib'].forEach(function (k) { $('out_' + k).classList.toggle('on', k === state.out); $('out_' + k).setAttribute('aria-pressed', k === state.out); });
+    $('simpleOn').classList.toggle('on', state.simple); $('simpleOff').classList.toggle('on', !state.simple);
+    $('simpleOn').setAttribute('aria-pressed', state.simple); $('simpleOff').setAttribute('aria-pressed', !state.simple);
+  })();
   $('videoFile').onchange = function (e) { if (e.target.files[0]) startVideo(e.target.files[0]); };
   /* ---------- 화면 설정: 대비 모드 · 글자 크기 ---------- */
   function applyDisplay() {

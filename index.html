@@ -62,8 +62,11 @@
   .sigTable td:first-child { font-weight:800; white-space:nowrap; }
   .sigTable i { display:inline-block; width:14px; height:14px; border-radius:4px; border:4px solid; box-shadow:0 0 0 2px #000; vertical-align:-2px; margin-right:8px; }
   .sigTable .say { color:var(--yel); }
-  .sigCards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px; }
+  .sigCards { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:18px; }
   .sigCards ul { margin:8px 0 0; padding-left:18px; color:var(--mut); line-height:1.7; font-size:.93em; }
+  .chooser { margin-top:16px; background:var(--surface); border:2px solid var(--yel); border-radius:14px; padding:16px; line-height:1.6; }
+  .chooser[hidden] { display:none; } .chooseRow { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; } .chooseRow .btn { flex:1; min-width:150px; padding:14px; }
+  .note { background:var(--surface); border-left:4px solid var(--yel); border-radius:10px; padding:14px 16px; margin:0 0 18px; line-height:1.7; }
   footer { padding:26px 0 40px; color:var(--mut); font-size:.85em; border-top:1px solid var(--line); }
 
   /* ---------- 실행 화면 (앱) ---------- */
@@ -152,14 +155,23 @@
       <div>
         <div class="eyebrow">시청각장애인 보행 보조 · 시연용 프로토타입</div>
         <h1>보이지 않아도,<br>방향이 느껴지게.</h1>
-        <p>카메라가 사람·자동차·신호·횡단보도·점자블록·전봇대를 인식하면, 위험한 순서대로 최대 3개만 골라
-           <b>방향이 느껴지는 소리</b>와 <b>대상별 진동</b>으로 알려줍니다. 메타 퀘스트에서는 AR 모드로 체험할 수 있습니다.</p>
+        <p>카메라가 사람·자동차·신호·횡단보도·점자블록·전봇대를 인식하면, 위험한 것을 골라
+           <b>방향이 느껴지는 소리</b>와 <b>진동</b>으로 알려줍니다. 기본은 외울 것이 적은 <b>간단 모드</b>(위험/알림 2가지)이고, 남은 청력을 쓰는 분은 <b>진동만</b>으로 쓸 수 있습니다. 메타 퀘스트에서는 AR 모드로 체험할 수 있습니다.</p>
         <div class="cta">
           <button class="btn pri" id="demoBtn">🧪 데모 장면으로 체험</button>
           <button class="btn" id="startBtn">📷 카메라로 시작</button>
           <button class="btn" id="videoBtn">🎬 영상 파일로 시연</button>
         </div>
         <input type="file" id="videoFile" accept="video/*" hidden>
+        <div id="outChooser" class="chooser" role="dialog" aria-label="알림 받는 방법 선택" hidden>
+          <b>어떻게 알려드릴까요?</b>
+          <div class="small">남은 청력으로 주변 소리를 들으신다면 '진동만'이나 '위험할 때만 소리'를 권합니다. 나중에 바꿀 수 있어요.</div>
+          <div class="chooseRow">
+            <button class="btn" data-out="both">🔊 소리 + 진동</button>
+            <button class="btn" data-out="danger">⚠ 위험할 때만 소리</button>
+            <button class="btn" data-out="vib">📳 진동만</button>
+          </div>
+        </div>
         <div id="startMsg"></div>
         <div class="questTip">🥽 <b>메타 퀘스트에서 보는 중</b> — 시작한 뒤 왼쪽 패널의 노란 <b>AR 모드</b> 버튼을 누르면 현실이 보이는 상태에서 눈앞에 안내 화면이 뜹니다.
           트리거: 안내 방식 전환 · 그립: 알림 방식 전환 · 왼쪽 물체는 왼쪽 컨트롤러가 진동합니다.</div>
@@ -192,6 +204,16 @@
       <div class="step"><div class="n">모델 1 · 기본 (YOLO11n)</div><b>움직이는 것과 발밑 장애물</b><span>사람, 자동차·버스·오토바이·자전거, 벤치·가방·반려견 같은 장애물을 찾습니다. 일상 사진 수십만 장으로 학습된 공개 모델입니다.</span></div>
       <div class="step"><div class="n">모델 2 · 추가 학습 (보행 전용)</div><b>길 위의 표지와 구조물</b><span>점자블록, 횡단보도, 보행신호 빨간불·초록불, 전봇대를 찾습니다. AI Hub 인도 보행 영상과 공개 데이터셋으로 직접 학습했습니다.</span></div>
     </div>
+    <h3 style="margin:8px 0 10px">기본: 간단 모드 — 외울 것은 2가지</h3>
+    <table class="sigTable" style="margin-bottom:12px">
+      <thead><tr><th>신호</th><th>언제</th><th>진동</th><th>소리</th></tr></thead>
+      <tbody>
+        <tr><td><i style="border-color:#FF5A4E"></i>위험</td><td>무엇이든 아주 가까워지면 (차·사람·장애물), 빨간불</td><td>짧게 반복 · 가까울수록 빨라짐</td><td>높은음 반복</td></tr>
+        <tr><td><i style="border-color:#FFD23F"></i>알림</td><td>초록불, 횡단보도·점자블록이 발 앞에 올 때 (한 번만)</td><td>길게 1번</td><td>낮은음 1번</td></tr>
+      </tbody>
+    </table>
+    <p class="note">무엇인지는 <b>음성</b>(시각장애 모드)과 화면이 알려 주고, 손과 귀는 <b>위험한가 · 어느 쪽인가</b>만 느끼면 됩니다. 그 밖의 물체는 위험해질 때만 알립니다.</p>
+    <h3 style="margin:22px 0 10px">상세 모드 (대상별로 다르게)</h3>
     <table class="sigTable">
       <thead><tr><th>인식 대상</th><th>찾는 모델</th><th>언제 알리나</th><th>진동 (컨트롤러)</th><th>소리 높이</th><th>음성 예시</th></tr></thead>
       <tbody><tr><td><i style="border-color:#FFA43B"></i>자동차 · 버스 · 오토바이 · 자전거</td><td>기본 모델</td><td>조금 가까우면 1번 → 많이 가까우면 위험(반복)</td><td>짧게 빠르게 3번 (가장 강함)</td><td>높은음</td><td class="say">"왼쪽 자동차 위험"</td></tr><tr><td><i style="border-color:#FF7A6B"></i>사람</td><td>기본 모델</td><td>가까우면 1번 → 아주 가까우면 위험(반복)</td><td>짧게 2번</td><td>중간음 2번</td><td class="say">"오른쪽에서 접근 사람"</td></tr><tr><td><i style="border-color:#5FD38D"></i>빨간불 ■</td><td>추가 모델</td><td>보이면 바로 위험(반복)</td><td>길게 1번</td><td>높은음</td><td class="say">"전방 빨간불"</td></tr><tr><td><i style="border-color:#5FD38D"></i>초록불 ▶</td><td>추가 모델</td><td>보이면 1번</td><td>길게 1번</td><td>낮은음</td><td class="say">"전방 초록불"</td></tr><tr><td><i style="border-color:#FFD23F"></i>횡단보도</td><td>추가 모델</td><td>화면 아래 절반에 들어오면 1번</td><td>길게 1번</td><td>낮은음</td><td class="say">"전방 횡단보도"</td></tr><tr><td><i style="border-color:#FFD23F"></i>점자블록</td><td>추가 모델</td><td>화면 아래 절반에 들어오면 1번</td><td>길게 1번</td><td>낮은음</td><td class="say">"전방 점자블록"</td></tr><tr><td><i style="border-color:#B38CFF"></i>전봇대</td><td>추가 모델</td><td>아주 가까울 때만 1번</td><td>중간 1번</td><td>낮은음</td><td class="say">"오른쪽 전봇대"</td></tr><tr><td><i style="border-color:#D9D9D9"></i>발밑 장애물 (벤치·가방·반려견 등)</td><td>기본 모델</td><td>발 앞에 오면 1번 → 더 가까우면 위험</td><td>약하게 2번</td><td>낮은음</td><td class="say">"전방 벤치"</td></tr><tr><td><i style="border-color:#8FA3BF"></i>건물</td><td>—</td><td>알리지 않음 (화면 표시만)</td><td>—</td><td>—</td><td class="say">—</td></tr></tbody>
@@ -199,6 +221,7 @@
     <div class="sigCards">
       <div class="step"><div class="n">거리 3단계</div><b>멀리 · 가까이 · 위험</b><ul><li>멀리: 화면에 박스만 표시 (점선)</li><li>가까이: 한 번만 알림 (실선)</li><li>위험: 반복 알림, 가까워질수록 빨라짐 (굵은선 + ⚠)</li><li>옆에서 빠르게 다가오면 한 단계 올림</li></ul></div>
       <div class="step"><div class="n">방향</div><b>있는 쪽에서 들리고, 그쪽이 울림</b><ul><li>왼쪽 물체 → 왼쪽 귀 소리, 왼쪽 컨트롤러 진동</li><li>가운데 물체 → 양쪽 함께</li><li>위험 단계는 물체와 상관없이 모두 높은음</li><li>소리 높이는 청력 테스트 결과에 맞춰 바뀜 (기본 880 / 620 / 520Hz)</li></ul></div>
+      <div class="step"><div class="n">출력 방식 (처음 시작할 때 선택)</div><b>남은 청력을 방해하지 않게</b><ul><li>소리 + 진동: 기본</li><li>위험할 때만 소리: 평소엔 진동만</li><li>진동만: 이어폰 없이, 귀는 주변 소리에</li><li>골전도·오픈형 이어폰 권장</li></ul></div>
       <div class="step"><div class="n">사용자 · 안내 방식</div><b>누구에게, 몇 개를</b><ul><li>시각장애: 신호음 + 음성</li><li>시청각장애: 신호음 + 진동만 (음성 없음)</li><li>보행용: 가장 급한 1개만</li><li>구분별: 급한 순서로 최대 3개 차례로</li></ul></div>
     </div>
   </div></section>
@@ -227,8 +250,21 @@
         <button class="opt" id="guideExplore" aria-pressed="false"><b>🔎 구분별</b><span>멈춰서 살필 때. 상위 3개를 차례로 소리로.</span></button>
       </div>
 
-      <div class="label">알림 방식</div>
-      <div role="group" aria-label="알림 방식">
+      <div class="label">신호 단순화</div>
+      <div role="group" aria-label="신호 단순화">
+        <button class="opt on" id="simpleOn" aria-pressed="true"><b>간단 모드</b><span>소리 2종·진동 2종(위험/알림)만. 외울 것이 적음.</span></button>
+        <button class="opt" id="simpleOff" aria-pressed="false"><b>상세 모드</b><span>대상마다 다른 진동과 소리.</span></button>
+      </div>
+
+      <div class="label">출력 방식</div>
+      <div role="group" aria-label="출력 방식">
+        <button class="opt on" id="out_both" aria-pressed="true"><b>소리 + 진동</b><span>기본. 방향 소리와 진동을 함께.</span></button>
+        <button class="opt" id="out_danger" aria-pressed="false"><b>위험할 때만 소리</b><span>평소엔 진동만, 위험하면 소리도.</span></button>
+        <button class="opt" id="out_vib" aria-pressed="false"><b>진동만</b><span>귀는 주변 소리에 그대로. 이어폰 없이.</span></button>
+      </div>
+
+      <div class="label">사용자</div>
+      <div role="group" aria-label="사용자">
         <button class="opt on" id="modeVisual" aria-pressed="true"><b>음성 + 진동</b><span>시각장애인용. "왼쪽 사람 위험"처럼 말로 안내.</span></button>
         <button class="opt" id="modeDeafBlind" aria-pressed="false"><b>주파수 + 진동</b><span>시청각장애인용. 잘 들리는 "삐" 소리와 진동만.</span></button>
       </div>
