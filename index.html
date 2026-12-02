@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
+<title>GuardianVision · 시청각장애인 보행 보조</title>
+<style>
+  :root { --bg:#0b0d12; --surface:#12151c; --surface2:#1a1e27; --line:#2a2f3b; --text:#f3f4f6; --mut:#a9afbd;
+          --yel:#ffd23f; --blue:#2f5fd0; --fs:1; --r:14px; }
+  body.contrast { --bg:#000; --surface:#000; --surface2:#0d0d0d; --line:#fff; --mut:#fff; --yel:#ffe600; }
+  body.soft { --bg:#1b1b1b; --surface:#232323; --surface2:#2b2b2b; --line:#3a3a3a; --text:#e8e2c8; --mut:#bdb6a0; --yel:#e6d58a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:"Pretendard","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif; font-size:calc(15px*var(--fs)); }
+  button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+  button:focus-visible, a:focus-visible { outline:3px solid var(--yel); outline-offset:2px; }
+  a { color:inherit; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .small { font-size:.85em; color:var(--mut); }
+  .row { display:flex; align-items:center; gap:10px; } .grow { flex:1; min-width:0; }
+  .btn { background:var(--surface2); border:1px solid var(--line); padding:10px 16px; border-radius:10px; font-weight:700; }
+  .btn:hover { border-color:var(--yel); }
+  .btn.pri { background:var(--yel); color:#000; border-color:var(--yel); }
+  .btn.blue { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .btn.del { background:#5a2a2a; color:#fff; }
+
+  /* ---------- 공통 헤더 ---------- */
+  header.nav { height:64px; display:flex; align-items:center; gap:18px; padding:0 28px; border-bottom:1px solid var(--line); background:var(--surface); position:relative; z-index:5; }
+  .logo { font-weight:900; font-size:1.25em; letter-spacing:-.01em; white-space:nowrap; } .logo i { font-style:normal; color:var(--yel); }
+  .navlinks { display:flex; gap:4px; } .navlinks button { padding:8px 12px; border-radius:8px; color:var(--mut); font-weight:700; }
+  .navlinks button:hover { color:var(--text); background:var(--surface2); }
+
+  /* ---------- 홈(랜딩) ---------- */
+  #start { position:fixed; inset:0; overflow:auto; background:var(--bg); z-index:3; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 28px; }
+  .hero { display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding:64px 0 40px; }
+  .eyebrow { color:var(--yel); font-weight:800; letter-spacing:.06em; font-size:.85em; }
+  .hero h1 { font-size:calc(46px*var(--fs)); line-height:1.12; margin:12px 0 16px; letter-spacing:-.02em; }
+  .hero p { color:var(--mut); line-height:1.7; font-size:1.07em; margin:0 0 26px; }
+  .cta { display:flex; gap:10px; flex-wrap:wrap; } .cta .btn { padding:14px 22px; font-size:1.02em; }
+  .preview { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:14px; }
+  .preview canvas { width:100%; aspect-ratio:16/9; border-radius:12px; display:block; background:#222; }
+  .preview .cap { margin-top:10px; }
+  .questTip { margin-top:18px; background:var(--surface); border:1px dashed var(--yel); border-radius:12px; padding:12px 14px; line-height:1.6; display:none; }
+  body.quest .questTip, body.xrok .questTip { display:block; }
+  #startMsg { color:#ff9d9d; min-height:20px; margin-top:10px; }
+  section.block { padding:36px 0; border-top:1px solid var(--line); }
+  section.block h2 { font-size:1.5em; margin:0 0 6px; } section.block > .wrap > p { color:var(--mut); margin:0 0 22px; }
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .step { background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:18px; }
+  .step .n { color:var(--yel); font-weight:900; font-size:.85em; } .step b { display:block; margin:6px 0; font-size:1.08em; } .step span { color:var(--mut); line-height:1.6; font-size:.93em; }
+  .colors { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }
+  .colors div { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center; font-weight:700; font-size:.92em; }
+  .colors i { display:block; height:26px; border-radius:6px; border:5px solid; box-shadow:0 0 0 2px #000; margin-bottom:8px; }
+  footer { padding:26px 0 40px; color:var(--mut); font-size:.85em; border-top:1px solid var(--line); }
+
+  /* ---------- 실행 화면 (앱) ---------- */
+  #app { position:fixed; inset:0; display:grid; grid-template-rows:64px 1fr; }
+  #app[hidden] { display:none; }
+  .layout { display:grid; grid-template-columns:290px 1fr 370px; min-height:0; }
+  aside, .right { background:var(--surface); overflow:auto; padding:18px; min-height:0; }
+  aside { border-right:1px solid var(--line); } .right { border-left:1px solid var(--line); }
+  .label { font-size:.78em; color:var(--mut); font-weight:800; letter-spacing:.06em; margin:18px 0 8px; } .label:first-child { margin-top:0; }
+  .opt { width:100%; text-align:left; background:var(--surface2); border:2px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+  .opt b { display:block; font-size:1em; } .opt span { color:var(--mut); font-size:.85em; line-height:1.5; }
+  .opt.on { border-color:var(--yel); } .opt.on b { color:var(--yel); } .opt.on b::before { content:'✓ '; }
+  #arBtn { width:100%; padding:14px; border-radius:12px; background:var(--yel); color:#000; font-weight:900; font-size:1.05em; margin-top:4px; }
+  .source { background:var(--surface2); border-radius:12px; padding:12px 14px; line-height:1.5; }
+  .stageWrap { position:relative; min-width:0; min-height:0; padding:18px; display:flex; flex-direction:column; gap:12px; }
+  #stageBox { position:relative; flex:1; min-height:0; background:#000; border-radius:16px; overflow:hidden; border:1px solid var(--line); }
+  #stageBox video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #stageBox canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  #dirBar { display:flex; gap:8px; }
+  #dirBar span { flex:1; text-align:center; padding:10px 0; border-radius:10px; font-weight:900; color:var(--mut); background:var(--surface); border:1px solid var(--line); transition:background .15s, color .15s; }
+  #dirBar span.on { background:var(--yel); color:#000; border-color:var(--yel); }
+  .chip { font-size:.85em; font-weight:800; padding:5px 12px; border-radius:999px; border:2px solid var(--yel); color:var(--yel); white-space:nowrap; }
+  #banner { color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .primary { background:var(--surface2); border:2px solid var(--line); border-radius:var(--r); padding:14px; display:flex; gap:14px; align-items:center; }
+  .primary.danger { border-color:var(--yel); }
+  .primary .dir { width:62px; height:62px; border-radius:14px; background:#000; display:grid; place-items:center; font-size:34px; font-weight:900; color:var(--yel); flex:none; }
+  .primary .what { font-size:1.3em; font-weight:900; line-height:1.3; }
+  .primary.waiting .what { font-size:1.05em; color:var(--mut); }
+  .badge { display:inline-block; font-size:.72em; font-weight:900; padding:2px 8px; border-radius:6px; margin-right:6px; vertical-align:3px; }
+  .badge.d { background:var(--yel); color:#000; } .badge.n { border:2px solid var(--text); }
+  .out { font-size:.85em; color:var(--mut); margin-top:4px; }
+  #alerts { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  .alert { background:var(--surface2); border-radius:10px; padding:10px 12px; font-weight:800; color:var(--yel); }
+  #log { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+  #log li { display:flex; gap:10px; font-size:.88em; padding:7px 10px; background:var(--surface2); border-radius:8px; }
+  #log time { color:var(--mut); font-variant-numeric:tabular-nums; }
+  #legendMini div { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:.9em; }
+  #legendMini i, #legend i { width:16px; height:16px; border-radius:4px; border:4px solid; display:inline-block; box-shadow:0 0 0 2px #000; flex:none; }
+  body.quest { --fs:1.15; }  /* 퀘스트 브라우저: 레이저 포인터로 누르기 쉽게 */
+
+  /* ---------- 설정 시트 ---------- */
+  #sheet { position:fixed; top:0; right:0; bottom:0; width:min(520px,100%); background:var(--surface); border-left:1px solid var(--line); overflow:auto; display:none;
+    padding:18px; box-shadow:-24px 0 48px rgba(0,0,0,.5); z-index:10; }
+  #sheet h2 { margin:4px 0 12px; } #sheet h3 { margin:20px 0 8px; font-size:.95em; color:var(--mut); }
+  .tabs { display:flex; gap:4px; background:#000; padding:4px; border-radius:12px; margin-bottom:6px; }
+  .tabs button { flex:1; padding:10px 4px; border-radius:9px; font-weight:800; color:var(--mut); border:2px solid transparent; }
+  .tabs button.on { color:var(--yel); border-color:var(--yel); }
+  .pane { display:none; } .pane.on { display:block; }
+  .card { background:var(--surface2); border-radius:12px; padding:12px; }
+  .seg { display:flex; gap:4px; background:#000; border-radius:12px; padding:4px; }
+  .mode { flex:1; padding:10px 6px; font-weight:800; border:2px solid transparent; border-radius:9px; }
+  .mode.on { color:var(--yel); border-color:var(--yel); } .mode.on::before { content:'✓ '; }
+  table { width:100%; border-collapse:collapse; font-size:.9em; } th, td { padding:5px 4px; text-align:center; }
+  td input { width:64px; padding:7px 4px; border-radius:8px; border:1px solid #555; background:#0c0d10; color:#fff; text-align:center; font:inherit; }
+  .btn.hear { background:var(--yel); color:#000; font-size:1.3em; font-weight:900; padding:20px; width:100%; }
+  .tone { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); } .tone:last-child { border-bottom:0; }
+  .tone .t { flex:1; font-size:.88em; color:var(--mut); } .tone b { display:block; font-size:1.2em; color:var(--text); }
+  .note { font-size:.82em; color:var(--mut); line-height:1.55; margin-top:8px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  #testBox { display:none; margin-top:10px; } #testInfo { font-weight:700; margin-bottom:8px; }
+  #legend div { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  #display .seg { margin:6px 0 14px; }
+  .howto li { margin:6px 0; line-height:1.55; }
+
+  /* ---------- 좁은 화면 ---------- */
+  @media (max-width: 1100px) { .layout { grid-template-columns:250px 1fr; } .right { grid-column:1 / -1; border-left:0; border-top:1px solid var(--line); max-height:38vh; } #app { overflow:auto; } }
+  @media (max-width: 900px) { .hero { grid-template-columns:1fr; } .steps { grid-template-columns:1fr 1fr; } .colors { grid-template-columns:repeat(4,1fr); }
+    .layout { grid-template-columns:1fr; } aside { border-right:0; } .stageWrap { min-height:60vh; } .navlinks { display:none; } }
+</style>
+</head>
+<body>
+<div id="srLive" class="sr-only" aria-live="assertive" role="status"></div>
+
+<!-- ================= 홈 ================= -->
+<div id="start">
+  <header class="nav">
+    <div class="logo">Guardian<i>Vision</i></div>
+    <nav class="navlinks"><button data-go="how">작동 방식</button><button data-go="features">구분 색</button><button id="homeHelp">사용 안내</button></nav>
+    <div class="grow"></div>
+    <button class="btn" id="homeHearing">🎧 청력 설정</button>
+    <button class="btn" id="homeDisplay">🌓 화면 설정</button>
+  </header>
+
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">시청각장애인 보행 보조 · 시연용 프로토타입</div>
+        <h1>보이지 않아도,<br>방향이 느껴지게.</h1>
+        <p>카메라가 사람·자동차·신호·횡단보도·점자블록·전봇대를 인식하면, 위험한 순서대로 최대 3개만 골라
+           <b>방향이 느껴지는 소리</b>와 <b>대상별 진동</b>으로 알려줍니다. 메타 퀘스트에서는 AR 모드로 체험할 수 있습니다.</p>
+        <div class="cta">
+          <button class="btn pri" id="demoBtn">🧪 데모 장면으로 체험</button>
+          <button class="btn" id="startBtn">📷 카메라로 시작</button>
+          <button class="btn" id="videoBtn">🎬 영상 파일로 시연</button>
+        </div>
+        <input type="file" id="videoFile" accept="video/*" hidden>
+        <div id="startMsg"></div>
+        <div class="questTip">🥽 <b>메타 퀘스트에서 보는 중</b> — 시작한 뒤 왼쪽 패널의 노란 <b>AR 모드</b> 버튼을 누르면 현실이 보이는 상태에서 눈앞에 안내 화면이 뜹니다.
+          트리거: 안내 방식 전환 · 그립: 알림 방식 전환 · 왼쪽 물체는 왼쪽 컨트롤러가 진동합니다.</div>
+      </div>
+      <div class="preview" aria-hidden="true">
+        <canvas id="heroCanvas" width="1280" height="720"></canvas>
+        <div class="cap small">데모 장면 미리보기 — 실제 화면에서는 인식된 대상에 색 박스가 표시됩니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="block" id="how"><div class="wrap">
+    <h2>작동 방식</h2><p>화면은 전부 보여주고, 소리와 진동은 꼭 필요한 것만.</p>
+    <div class="steps">
+      <div class="step"><div class="n">01 · 인식</div><b>보고</b><span>YOLO11n과 추가 학습 모델이 사람·차·신호·횡단보도·점자블록·전봇대를 찾습니다.</span></div>
+      <div class="step"><div class="n">02 · 판단</div><b>거리 3단계</b><span>멀리(화면만) · 가까이(한 번) · 위험(반복). 옆에서 빠르게 다가오면 한 단계 올립니다.</span></div>
+      <div class="step"><div class="n">03 · 선택</div><b>최대 3개</b><span>자동차 → 신호·횡단보도 → 사람 → 점자블록 → 전봇대 순으로 골라 알립니다.</span></div>
+      <div class="step"><div class="n">04 · 전달</div><b>소리와 진동</b><span>왼쪽 물체는 왼쪽에서 들리고 왼쪽이 울립니다. 청력에 맞춘 주파수로 바꿀 수 있습니다.</span></div>
+    </div>
+  </div></section>
+
+  <section class="block" id="features"><div class="wrap">
+    <h2>7가지 구분 색</h2><p>색만으로 구분하지 않도록 글자 라벨과 기호(■ 빨간불, ▶ 초록불, ⚠ 위험)를 함께 표시합니다.</p>
+    <div class="colors" id="colorList"></div>
+  </div></section>
+
+  <footer><div class="wrap">시연용 보조 도구이며 안전을 보장하지 않습니다. 실제 보행에서는 사용하지 마세요. · DSD2 프로젝트</div></footer>
+</div>
+
+<!-- ================= 실행 화면 ================= -->
+<div id="app" hidden>
+  <header class="nav" id="topBar">
+    <div class="logo">Guardian<i>Vision</i></div>
+    <div id="banner" class="grow">준비 중…</div>
+    <div class="chip" id="modeChip">보행용 · 음성</div>
+    <button class="btn" id="settingsBtn">⚙ 설정</button>
+    <button class="btn" id="stopBtn">■ 정지</button>
+  </header>
+
+  <div class="layout">
+    <aside id="bottomBar">
+      <div class="label">입력</div>
+      <div class="source" id="sourceInfo">-</div>
+
+      <div class="label">안내 방식</div>
+      <div role="group" aria-label="안내 방식">
+        <button class="opt on" id="guideWalk" aria-pressed="true"><b>🚶 보행용</b><span>가장 급한 것 1개만. 사람·차·횡단보도·신호는 진동으로.</span></button>
+        <button class="opt" id="guideExplore" aria-pressed="false"><b>🔎 구분별</b><span>멈춰서 살필 때. 상위 3개를 차례로 소리로.</span></button>
+      </div>
+
+      <div class="label">알림 방식</div>
+      <div role="group" aria-label="알림 방식">
+        <button class="opt on" id="modeVisual" aria-pressed="true"><b>음성 + 진동</b><span>시각장애인용. "왼쪽 사람 위험"처럼 말로 안내.</span></button>
+        <button class="opt" id="modeDeafBlind" aria-pressed="false"><b>주파수 + 진동</b><span>시청각장애인용. 잘 들리는 "삐" 소리와 진동만.</span></button>
+      </div>
+
+      <div class="label">메타 퀘스트</div>
+      <button id="arBtn" hidden>🥽 AR 모드 시작</button>
+      <div class="small" id="arNote">AR 모드는 메타 퀘스트 브라우저에서 나타납니다.</div>
+    </aside>
+
+    <main class="stageWrap">
+      <div id="stageBox">
+        <video id="video" playsinline muted autoplay loop aria-hidden="true"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+      </div>
+      <div id="dirBar" aria-hidden="true"><span data-side="left">◀ 왼쪽</span><span data-side="center">▲ 전방</span><span data-side="right">오른쪽 ▶</span></div>
+    </main>
+
+    <div class="right" id="alertPanel">
+      <div class="label">지금 알림</div>
+      <div class="primary waiting" id="primaryCard" aria-hidden="true">
+        <div class="dir" id="primaryDir">·</div>
+        <div class="grow"><div class="what" id="primaryWhat">주변 확인 중</div><div class="out" id="outState">가까이·위험한 대상이 생기면 알려드려요</div></div>
+      </div>
+      <div id="alerts" aria-hidden="true"></div>
+
+      <div class="label">출력 기록</div>
+      <ul id="log" aria-hidden="true"><li><span class="small">아직 없음</span></li></ul>
+
+      <div class="label">차트도표</div>
+      <div id="legendMini"></div>
+    </div>
+  </div>
+</div>
+
+  <!-- 설정 시트 -->
+  <div id="sheet" role="dialog" aria-label="설정">
+    <div class="row"><h2 class="grow">설정</h2><button class="btn" id="closeSheet">닫기</button></div>
+    <div class="tabs" role="tablist">
+      <button data-tab="hearing" class="on" role="tab">🎧 청력</button>
+      <button data-tab="display" role="tab">🌓 화면</button>
+      <button data-tab="chart" role="tab">차트도표</button>
+      <button data-tab="help" role="tab">❔ 안내</button>
+    </div>
+
+    <div class="pane on" data-pane="hearing">
+    <div class="small" id="profileStatus">기본 주파수 사용 중</div>
+
+    <h3>앱 안 청력 테스트 (이어폰 착용, 약 2분)</h3>
+    <div class="card">
+      <div class="small">작은 소리부터 점점 커집니다. 들리는 순간 버튼을 누르세요. 왼쪽·오른쪽 귀를 따로 검사합니다.</div>
+      <div class="btns"><button class="btn pri" id="testStart">테스트 시작</button><button class="btn" id="testStop">중단</button></div>
+      <div id="testBox"><div id="testInfo"></div><button class="btn hear" id="heardBtn">들려요</button></div>
+      <div class="note">기기 음량이 보정되지 않은 참고용 값입니다(의료용 검사 아님). 결과는 아래 표에 채워집니다.</div>
+    </div>
+
+    <h3>청력 값 (낮을수록 잘 들림, dB)</h3>
+    <div class="card">
+      <table id="audioTable"></table>
+      <div class="btns">
+        <button class="btn pri" id="calcBtn">입력값으로 추천 계산</button>
+        <button class="btn" id="sampleBtn">🧪 샘플 난청 데이터</button>
+      </div>
+      <div class="note">AirPods Pro 청력검사 결과를 건강 앱에서 보고 직접 입력해도 됩니다.</div>
+    </div>
+
+    <h3>추천 경고음 주파수 (직접 들어보고 확인)</h3>
+    <div class="card" id="toneCard"></div>
+
+    <div class="btns">
+      <button class="btn pri" id="saveBtn">✅ 이 프로필로 저장 및 적용</button>
+      <button class="btn del" id="resetBtn">기본 주파수로 초기화</button>
+    </div>
+    </div>
+
+    <div class="pane" data-pane="display" id="display">
+      <h3>화면 대비</h3>
+      <div class="seg" role="group" aria-label="화면 대비">
+        <button class="mode on" data-theme="default">기본</button>
+        <button class="mode" data-theme="contrast">고대비</button>
+        <button class="mode" data-theme="soft">눈부심 적게</button>
+      </div>
+      <h3>글자 크기</h3>
+      <div class="seg" role="group" aria-label="글자 크기">
+        <button class="mode on" data-size="1">보통</button>
+        <button class="mode" data-size="1.25">크게</button>
+        <button class="mode" data-size="1.5">아주 크게</button>
+      </div>
+      <div class="note">기기의 '고대비' 접근성 설정이 켜져 있으면 처음에 자동으로 고대비가 선택됩니다. 고른 설정은 이 기기에 기억됩니다.</div>
+    </div>
+
+    <div class="pane" data-pane="chart"><h3>박스 색 · 진동 패턴</h3><div id="legend" class="card"></div></div>
+
+    <div class="pane" data-pane="help">
+      <h3>사용 안내</h3>
+      <ol class="howto">
+        <li><b>보행용</b>: 가장 급한 것 1개만. 사람·차·횡단보도·신호는 진동, 나머지는 소리.</li>
+        <li><b>구분별</b>: 멈춰서 주변을 살필 때. 상위 3개를 차례로 소리로.</li>
+        <li><b>음성+진동</b>: 말로 안내(시각장애인용). <b>주파수+진동</b>: 잘 들리는 "삐" 소리로만 안내(시청각장애인용).</li>
+        <li>거리 3단계: 점선=멀리(화면만) · 실선=가까이(한 번 알림) · 굵은 선+⚠=위험(반복).</li>
+        <li>퀘스트 AR 모드: 트리거=안내 방식 전환, 그립=알림 방식 전환, 왼쪽/오른쪽 물체는 그쪽 컨트롤러 진동.</li>
+      </ol>
+    </div>
+  </div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="core.js"></script>
+<script src="yolo.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+<script type="module" src="xr.js"></script>
+</body>
+</html>
