@@ -53,6 +53,17 @@
   .colors { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }
   .colors div { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center; font-weight:700; font-size:.92em; }
   .colors i { display:block; height:26px; border-radius:6px; border:5px solid; box-shadow:0 0 0 2px #000; margin-bottom:8px; }
+  .models { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:22px; }
+  .models .step b { font-size:1.02em; }
+  .sigTable { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; font-size:.95em; }
+  .sigTable th, .sigTable td { padding:12px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.5; }
+  .sigTable th { background:var(--surface2); color:var(--mut); font-size:.85em; font-weight:800; }
+  .sigTable tr:last-child td { border-bottom:0; }
+  .sigTable td:first-child { font-weight:800; white-space:nowrap; }
+  .sigTable i { display:inline-block; width:14px; height:14px; border-radius:4px; border:4px solid; box-shadow:0 0 0 2px #000; vertical-align:-2px; margin-right:8px; }
+  .sigTable .say { color:var(--yel); }
+  .sigCards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px; }
+  .sigCards ul { margin:8px 0 0; padding-left:18px; color:var(--mut); line-height:1.7; font-size:.93em; }
   footer { padding:26px 0 40px; color:var(--mut); font-size:.85em; border-top:1px solid var(--line); }
 
   /* ---------- 실행 화면 (앱) ---------- */
@@ -119,7 +130,7 @@
 
   /* ---------- 좁은 화면 ---------- */
   @media (max-width: 1100px) { .layout { grid-template-columns:250px 1fr; } .right { grid-column:1 / -1; border-left:0; border-top:1px solid var(--line); max-height:38vh; } #app { overflow:auto; } }
-  @media (max-width: 900px) { .hero { grid-template-columns:1fr; } .steps { grid-template-columns:1fr 1fr; } .colors { grid-template-columns:repeat(4,1fr); }
+  @media (max-width: 900px) { .hero { grid-template-columns:1fr; } .steps { grid-template-columns:1fr 1fr; } .colors { grid-template-columns:repeat(4,1fr); } .models, .sigCards { grid-template-columns:1fr; } .sigTable { font-size:.85em; }
     .layout { grid-template-columns:1fr; } aside { border-right:0; } .stageWrap { min-height:60vh; } .navlinks { display:none; } }
 </style>
 </head>
@@ -130,7 +141,7 @@
 <div id="start">
   <header class="nav">
     <div class="logo">Guardian<i>Vision</i></div>
-    <nav class="navlinks"><button data-go="how">작동 방식</button><button data-go="features">구분 색</button><button id="homeHelp">사용 안내</button></nav>
+    <nav class="navlinks"><button data-go="how">작동 방식</button><button data-go="features">구분 색</button><button data-go="signals">인식과 신호</button><button id="homeHelp">사용 안내</button></nav>
     <div class="grow"></div>
     <button class="btn" id="homeHearing">🎧 청력 설정</button>
     <button class="btn" id="homeDisplay">🌓 화면 설정</button>
@@ -163,7 +174,7 @@
   <section class="block" id="how"><div class="wrap">
     <h2>작동 방식</h2><p>화면은 전부 보여주고, 소리와 진동은 꼭 필요한 것만.</p>
     <div class="steps">
-      <div class="step"><div class="n">01 · 인식</div><b>보고</b><span>YOLO11n과 추가 학습 모델이 사람·차·신호·횡단보도·점자블록·전봇대를 찾습니다.</span></div>
+      <div class="step"><div class="n">01 · 인식</div><b>보고</b><span>YOLO11n과 추가 학습 모델이 사람·차·신호·횡단보도·점자블록·전봇대를 찾습니다. 자세한 내용은 아래 '인식과 신호'에서 볼 수 있습니다.</span></div>
       <div class="step"><div class="n">02 · 판단</div><b>거리 3단계</b><span>멀리(화면만) · 가까이(한 번) · 위험(반복). 옆에서 빠르게 다가오면 한 단계 올립니다.</span></div>
       <div class="step"><div class="n">03 · 선택</div><b>최대 3개</b><span>자동차 → 신호·횡단보도 → 사람 → 점자블록 → 전봇대 순으로 골라 알립니다.</span></div>
       <div class="step"><div class="n">04 · 전달</div><b>소리와 진동</b><span>왼쪽 물체는 왼쪽에서 들리고 왼쪽이 울립니다. 청력에 맞춘 주파수로 바꿀 수 있습니다.</span></div>
@@ -173,6 +184,23 @@
   <section class="block" id="features"><div class="wrap">
     <h2>7가지 구분 색</h2><p>색만으로 구분하지 않도록 글자 라벨과 기호(■ 빨간불, ▶ 초록불, ⚠ 위험)를 함께 표시합니다.</p>
     <div class="colors" id="colorList"></div>
+  </div></section>
+
+  <section class="block" id="signals"><div class="wrap">
+    <h2>어떻게 인식하고, 어떻게 알려주나</h2><p>카메라 화면을 두 개의 인식 모델이 동시에 보고, 찾은 물체를 거리와 위험도에 따라 소리·진동·음성으로 바꿔 알려줍니다.</p>
+    <div class="models">
+      <div class="step"><div class="n">모델 1 · 기본 (YOLO11n)</div><b>움직이는 것과 발밑 장애물</b><span>사람, 자동차·버스·오토바이·자전거, 벤치·가방·반려견 같은 장애물을 찾습니다. 일상 사진 수십만 장으로 학습된 공개 모델입니다.</span></div>
+      <div class="step"><div class="n">모델 2 · 추가 학습 (보행 전용)</div><b>길 위의 표지와 구조물</b><span>점자블록, 횡단보도, 보행신호 빨간불·초록불, 전봇대를 찾습니다. AI Hub 인도 보행 영상과 공개 데이터셋으로 직접 학습했습니다.</span></div>
+    </div>
+    <table class="sigTable">
+      <thead><tr><th>인식 대상</th><th>찾는 모델</th><th>언제 알리나</th><th>진동 (컨트롤러)</th><th>소리 높이</th><th>음성 예시</th></tr></thead>
+      <tbody><tr><td><i style="border-color:#FFA43B"></i>자동차 · 버스 · 오토바이 · 자전거</td><td>기본 모델</td><td>조금 가까우면 1번 → 많이 가까우면 위험(반복)</td><td>짧게 빠르게 3번 (가장 강함)</td><td>높은음</td><td class="say">"왼쪽 자동차 위험"</td></tr><tr><td><i style="border-color:#FF7A6B"></i>사람</td><td>기본 모델</td><td>가까우면 1번 → 아주 가까우면 위험(반복)</td><td>짧게 2번</td><td>중간음 2번</td><td class="say">"오른쪽에서 접근 사람"</td></tr><tr><td><i style="border-color:#5FD38D"></i>빨간불 ■</td><td>추가 모델</td><td>보이면 바로 위험(반복)</td><td>길게 1번</td><td>높은음</td><td class="say">"전방 빨간불"</td></tr><tr><td><i style="border-color:#5FD38D"></i>초록불 ▶</td><td>추가 모델</td><td>보이면 1번</td><td>길게 1번</td><td>낮은음</td><td class="say">"전방 초록불"</td></tr><tr><td><i style="border-color:#FFD23F"></i>횡단보도</td><td>추가 모델</td><td>화면 아래 절반에 들어오면 1번</td><td>길게 1번</td><td>낮은음</td><td class="say">"전방 횡단보도"</td></tr><tr><td><i style="border-color:#FFD23F"></i>점자블록</td><td>추가 모델</td><td>화면 아래 절반에 들어오면 1번</td><td>길게 1번</td><td>낮은음</td><td class="say">"전방 점자블록"</td></tr><tr><td><i style="border-color:#B38CFF"></i>전봇대</td><td>추가 모델</td><td>아주 가까울 때만 1번</td><td>중간 1번</td><td>낮은음</td><td class="say">"오른쪽 전봇대"</td></tr><tr><td><i style="border-color:#D9D9D9"></i>발밑 장애물 (벤치·가방·반려견 등)</td><td>기본 모델</td><td>발 앞에 오면 1번 → 더 가까우면 위험</td><td>약하게 2번</td><td>낮은음</td><td class="say">"전방 벤치"</td></tr><tr><td><i style="border-color:#8FA3BF"></i>건물</td><td>—</td><td>알리지 않음 (화면 표시만)</td><td>—</td><td>—</td><td class="say">—</td></tr></tbody>
+    </table>
+    <div class="sigCards">
+      <div class="step"><div class="n">거리 3단계</div><b>멀리 · 가까이 · 위험</b><ul><li>멀리: 화면에 박스만 표시 (점선)</li><li>가까이: 한 번만 알림 (실선)</li><li>위험: 반복 알림, 가까워질수록 빨라짐 (굵은선 + ⚠)</li><li>옆에서 빠르게 다가오면 한 단계 올림</li></ul></div>
+      <div class="step"><div class="n">방향</div><b>있는 쪽에서 들리고, 그쪽이 울림</b><ul><li>왼쪽 물체 → 왼쪽 귀 소리, 왼쪽 컨트롤러 진동</li><li>가운데 물체 → 양쪽 함께</li><li>위험 단계는 물체와 상관없이 모두 높은음</li><li>소리 높이는 청력 테스트 결과에 맞춰 바뀜 (기본 880 / 620 / 520Hz)</li></ul></div>
+      <div class="step"><div class="n">사용자 · 안내 방식</div><b>누구에게, 몇 개를</b><ul><li>시각장애: 신호음 + 음성</li><li>시청각장애: 신호음 + 진동만 (음성 없음)</li><li>보행용: 가장 급한 1개만</li><li>구분별: 급한 순서로 최대 3개 차례로</li></ul></div>
+    </div>
   </div></section>
 
   <footer><div class="wrap">시연용 보조 도구이며 안전을 보장하지 않습니다. 실제 보행에서는 사용하지 마세요. · DSD2 프로젝트</div></footer>
